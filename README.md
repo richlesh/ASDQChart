@@ -1,3 +1,5 @@
+![app_icon_256](app_icon_256.png)
+
 # ASDQ Chart v1.1.0
 
 An Autism Spectrum Dimensions Questionnaire (ASDQ) chart generator for Linux, macOS and Windows.
