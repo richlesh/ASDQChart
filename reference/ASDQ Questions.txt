@@ -1,4 +1,8 @@
-Basic social communication; Affiliation; Perspective taking; Peer relationships) and Restricted and repetitive behaviors (Repetitive motor behavior; Sensory interests; Insistence on sameness; Sensory sensitivities; Restricted interests)
+Write a program to fill out the Autism Symptom Dimensions Questionnaire (ASDQ) and create a chart of the results.  The main window should start with a name and date field, then have the 39 questions of the ASDQ.  Each question answer can select from a popup menu with the following choices Very Often, Often, Sometimes, Rarely, Never.  The questions are categorized into domains: Social communication and interaction (Basic social communication; Affiliation; Perspective taking; Peer relationships) and Restricted and repetitive behaviors (Repetitive motor behavior; Sensory interests; Insistence on sameness; Sensory sensitivities; Restricted interests).  Add New, Open and Save to the File menu to create a new questionarre window, open a previously saved one in a new window or save the current window.  The questionairre form values should be stored in a JSON file.
+
+Using the Numeric value in parens for each of the five choices per question.
+
+Domains (Factors): Social communication and interaction (Basic social communication; Affiliation; Perspective taking; Peer relationships); Restricted and repetitive behaviors (Repetitive motor behavior; Sensory interests; Insistence on sameness; Sensory sensitivities; Restricted interests).
 
 The following questions have the following choices and point values (in parenthesis): Very Often (1), Often (2), Sometimes (3), Rarely (4), Never (5), Unknown (0)
 
