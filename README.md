@@ -15,7 +15,7 @@ An Autism Spectrum Dimensions Questionnaire (ASDQ) chart generator for Linux, ma
 - Bar chart and radar chart options.
 - Export to PDF or PNG.
 - Suports all 39 ASDQ questions.
-- Settings window (save/load to `~/.asdq-chart-settings.json`)
+- Settings window (save/load to `~/.config/glowingcat/asdq-chart-settings.json`, owner-only; an older `~/.asdq-chart-settings.json` is moved there automatically)
 - License key validation (HMAC-SHA256 based)
 - Splash screen with donation link
 - About window
@@ -75,6 +75,7 @@ ASDQ Chart/
 ├── radar.html           # Radar chart window
 ├── settings.html        # Settings window
 ├── settings.js          # Settings module (load/save)
+├── config-paths.js      # ~/.config/glowingcat paths, legacy-file move, owner-only writes
 ├── about.html           # About dialog
 ├── license_dialog.html  # License key entry
 ├── splash.html          # Splash screen
