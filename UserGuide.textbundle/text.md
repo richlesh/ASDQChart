@@ -6,11 +6,11 @@
 
 # ASDQ Chart User Guide
 
-**Version 1.1.0**
+**Version 1.3.0**
 
 ASDQ Chart is a cross-platform app for Linux, macOS, and Windows that lets you fill out the Autism Symptom Dimensions Questionnaire (ASDQ), a 39-question form, and turn the answers into a color-coded bar graph or radar chart. Save each questionnaire to a file, reopen it later, and export the charts as PNG or SVG images.
 
-ASDQ Chart is a charting aid. It is not a diagnostic tool and does not replace an evaluation by a qualified professional.
+ASDQ Chart is a charting aid. It is not a diagnostic tool and does not replace an evaluation by a qualified professional. **Medical disclaimer:** every questionnaire here is a screening aid. A score cannot diagnose or rule out autism or any other condition. Please consult a qualified clinician about your results. The same notice appears at the top of the main window and in the chart windows.
 
 ---
 
@@ -31,6 +31,8 @@ ASDQ Chart is a charting aid. It is not a diagnostic tool and does not replace a
   - [Saving and Opening Questionnaires](#saving-and-opening-questionnaires)
   - [Working with Several Questionnaires](#working-with-several-questionnaires)
   - [Settings](#settings)
+  - [Other Questionnaires (AQ, RAADS)](#other-questionnaires-aq-raads)
+  - [Privacy](#privacy)
 - [AI Assistant](#ai-assistant)
 - [File Locations](#file-locations)
 - [Platform Support](#platform-support)
@@ -323,6 +325,8 @@ Choose **ASDQ Chart > Settings…** to open the Settings window (a small fixed-s
 | Setting | Choices | What it does |
 |---------|---------|--------------|
 | **Font Size** | Small (default), Medium, Large | Scales the text of the questionnaire form to 100%, 150%, or 200% of the base size. It affects the form only, not the header bar or chart windows. |
+| **No-save mode** | Off (default), On | Questionnaires are never written to disk. Save and Save As are disabled and closing a window never asks to save. |
+| **Warn before saving files and images** | On (default), Off | Shows a reminder before saving a `.asdq` file or chart image that the file is unencrypted and may contain a name and answers. |
 
 Click **Save** to apply the choice (the form is updated right away in all open questionnaire windows) or **Cancel** to discard it. Settings are kept between sessions. See [File Locations](#file-locations).
 
@@ -334,6 +338,18 @@ Click **Save** to apply the choice (the form is updated right away in all open q
 
 ASDQ Chart has no AI assistant and makes no network requests while you work with a questionnaire. Everything you enter stays on your computer. The only network use is when you click a Glowing Cat Software or GitHub link (in the splash, About, or License Key window), which opens your web browser.
 
+### Other Questionnaires (AQ, RAADS)
+
+Use the **Questionnaire** pop-up in the header bar to switch between ASDQ, **AQ-50** (Autism-Spectrum Quotient, scored 0-50, cut-off 32) and **RAADS-14** (scored 0-42, cut-off 14). The bar graph and radar chart work as for the ASDQ, with scores shown as points out of the maximum. The chart subtitle shows the total and the cut-off. A cut-off is a research convention, not a verdict.
+
+The app does not include the questions of these instruments, because they are copyrighted or their licence is unclear. Items appear as "Item 1", "Item 2" and so on. Answer from your own copy of the form (the Autism Research Centre offers the AQ for free download). Alternatively click **Import file…** and pick a JSON file containing your own item text, or a full definition for another questionnaire such as the 80-item RAADS-R. The file format is described in the README. **Remove import** deletes the stored copy.
+
+Saved `.asdq` files for these questionnaires also record which questionnaire they belong to (`questionnaire`), and `answers` holds the number of the chosen option (1 = first option, 0 = unanswered). Older files open as ASDQ.
+
+### Privacy
+
+Everything stays on your computer. The app makes no network requests (the pages block remote content), and the website link opens in your browser only if you click it. Turn on **No-save mode** in Settings if you do not want anything written to disk. Saved files and exported images are not encrypted and can contain a name and answers, so keep them somewhere you trust. A warning appears before saving. Imported questionnaire files are kept in `~/.config/glowingcat/asdq-chart-packs/`.
+
 ---
 
 ## File Locations
@@ -343,6 +359,7 @@ ASDQ Chart has no AI assistant and makes no network requests while you work with
 | Questionnaire files | Anywhere you choose, extension `.asdq` | JSON files holding name, date, and the 39 answers. |
 | Settings | `~/.config/glowingcat/asdq-chart-settings.json` (macOS and Linux). On Windows, `.config\glowingcat\asdq-chart-settings.json` in your user folder (`C:\Users\<you>`). | Font size, and your license email and key. The file is readable by its owner only. |
 | Older settings file | `~/.asdq-chart-settings.json` | Used by earlier versions. The first time the new version runs it moves this file into `~/.config/glowingcat/` automatically. |
+| Imported questionnaire files | `~/.config/glowingcat/asdq-chart-packs/` | Copies of the item/definition files you import. Owner-readable only. |
 | Exported charts | Anywhere you choose, extension `.png` or `.svg` | Chart images. |
 
 ---
