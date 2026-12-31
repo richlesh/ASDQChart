@@ -35,17 +35,20 @@ Sources: autismresearchcentre.com/arc_tests/ ; PMC3907126 (RAADS-14); Baron-Cohe
 ## Task checklist
 - [x] Research scoring and licences
 - [x] Write PLAN, commit as first commit on branch `1.3.0` (worktree asdq-130)
-- [ ] `questionnaires.js` (registry, scoring, pack validation) + `test/questionnaires.test.js` (node --test)
-- [ ] `pack-store.js` (list/import/remove packs, owner-only)
-- [ ] index.html: selector, banner, dynamic clinical form, save/load `questionnaire`
-- [ ] chart.html / radar.html: optional `meta`, titles, axis labels, disclaimer footer
-- [ ] main.js: file dialogs per questionnaire, pack import menu, no-save mode, export warnings
-- [ ] settings: No-save mode checkbox; hide-export-warning flag
-- [ ] CSP meta on pages
-- [ ] README + UserGuide sections (questionnaires, licensing, privacy, disclaimer)
-- [ ] Version bump 1.3.0 (package.json, package-lock.json, README, UserGuide)
-- [ ] Run tests; smoke-launch Electron headless-ish (load windows, check no console errors) and quit
-- [ ] Copy final PLAN back to main checkout; remove worktree
+- [x] `questionnaires.js` (registry, scoring, pack validation) + `test/questionnaires.test.js` (node --test)
+- [x] `pack-store.js` (list/import/remove packs, owner-only)
+- [x] index.html: selector, banner, dynamic clinical form, save/load `questionnaire`
+- [x] chart.html / radar.html: optional `meta`, titles, axis labels, disclaimer footer
+- [x] main.js: file dialogs per questionnaire, pack import menu, no-save mode, export warnings
+- [x] settings: No-save mode checkbox; hide-export-warning flag
+- [x] CSP meta on pages
+- [x] README + UserGuide sections (questionnaires, licensing, privacy, disclaimer)
+- [x] Version bump 1.3.0 (package.json, package-lock.json, README, UserGuide)
+- [x] Run tests (8 pass); scripted Electron smoke run (needed --no-sandbox in this sandbox): switch AQ/RAADS-14/ASDQ, save/load roundtrip, bar+radar windows open with no console errors. NOT exercised: native dialogs (export warning, import picker, no-save notice), Settings window, menus, packaging.
+- [x] Copy final PLAN back to main checkout; remove worktree (branch 1.3.0 stays)
+
+## Status at end
+All tasks done except untested items listed above. Note: version in README/UserGuide was bumped in the docs commit, package files in the version commit. Close-confirm "Save" path does not show the export warning.
 
 ## Verification
 `node --test test/` for scoring (AQ key sanity: 50 items, each in exactly one subscale, 10 per subscale, all-autistic-direction = 50, opposite = 0; RAADS-14 reverse item; pack validation rejects bad input). Manual: scripted Electron smoke run that opens each questionnaire and renders chart/radar, with exit; GUI interaction itself not exercised.
