@@ -26,6 +26,36 @@ function isValidLicense(key, userName) {
   return key.toUpperCase() === expectedLicenseKey(userName);
 }
 
+// Privacy helpers. Saved files and exported images are plain, unencrypted and may contain a name.
+function isNoSave() {
+  return !!load().noSave;
+}
+
+function noSaveNotice(win) {
+  dialog.showMessageBoxSync(win, {
+    type: "info",
+    message: "No-save mode is on.",
+    detail: "Questionnaires are not written to disk. Turn this off in Settings to save files.",
+  });
+}
+
+// Resolves false if the user cancels. The "don't ask again" box is stored in settings.
+async function confirmExport(win, what) {
+  if (load().hideExportWarning) return true;
+  const { response, checkboxChecked } = await dialog.showMessageBox(win, {
+    type: "warning",
+    buttons: ["Continue", "Cancel"],
+    defaultId: 0,
+    cancelId: 1,
+    message: `Save ${what}?`,
+    detail: "The file is not encrypted and may contain the name and answers you entered (health-related information). Choose a location you trust and share it only with people who should see it. Results are a screening aid, not a diagnosis.",
+    checkboxLabel: "Don\u2019t warn me again",
+  });
+  if (response !== 0) return false;
+  if (checkboxChecked) save({ ...load(), hideExportWarning: true });
+  return true;
+}
+
 const appIcon = nativeImage.createFromPath(path.join(__dirname, "app_icon.icns"));
 
 app.name = "ASDQ Chart";
@@ -61,7 +91,7 @@ function createWindow() {
     if (closeConfirmed) return;
     e.preventDefault();
     const dirty = await win.webContents.executeJavaScript("isDirty()");
-    if (!dirty) {
+    if (!dirty || isNoSave()) {
       closeConfirmed = true;
       win.close();
       return;
@@ -103,7 +133,7 @@ function showAbout() {
   if (aboutWin && !aboutWin.isDestroyed()) return aboutWin.focus();
   aboutWin = new BrowserWindow({
     width: 320,
-    height: 420,
+    height: 480,
     resizable: false,
     minimizable: false,
     maximizable: false,
@@ -161,6 +191,7 @@ function fileOpen() {
 function fileSave() {
   const win = getFocusedFormWindow();
   if (!win) return;
+  if (isNoSave()) return noSaveNotice(win);
   const filePath = windowFilePaths.get(win.id);
   if (filePath) {
     saveToFile(win, filePath);
@@ -169,9 +200,11 @@ function fileSave() {
   }
 }
 
-function fileSaveAs() {
+async function fileSaveAs() {
   const win = getFocusedFormWindow();
   if (!win) return;
+  if (isNoSave()) return noSaveNotice(win);
+  if (!(await confirmExport(win, "this questionnaire"))) return;
   const filePath = dialog.showSaveDialogSync(win, {
     filters: [{ name: "ASDQ Files", extensions: ["asdq"] }],
   });
@@ -215,8 +248,8 @@ function buildMenu() {
         { label: "New", accelerator: "CmdOrCtrl+N", click: () => createWindow() },
         { type: "separator" },
         { label: "Open…", accelerator: "CmdOrCtrl+O", click: fileOpen },
-        { label: "Save", accelerator: "CmdOrCtrl+S", click: fileSave },
-        { label: "Save As…", accelerator: "CmdOrCtrl+Shift+S", click: fileSaveAs },
+        { label: "Save", accelerator: "CmdOrCtrl+S", enabled: !isNoSave(), click: fileSave },
+        { label: "Save As…", accelerator: "CmdOrCtrl+Shift+S", enabled: !isNoSave(), click: fileSaveAs },
         { type: "separator" },
         { role: "close" }
       ]
@@ -279,7 +312,7 @@ function openSettings() {
   if (settingsWin) return settingsWin.focus();
   settingsWin = new BrowserWindow({
     width: 400,
-    height: 300,
+    height: 400,
     resizable: false,
     parent: mainWin,
     modal: true,
@@ -295,6 +328,7 @@ ipcMain.handle("settings-get-data", () => ({ settings: load() }));
 ipcMain.handle("settings-save", (_e, newSettings) => {
   const existing = load();
   save({ ...existing, ...newSettings });
+  buildMenu();
   settingsWin?.close();
   mainWin?.webContents.send("settings-updated");
 });
@@ -339,7 +373,7 @@ app.whenReady().then(() => {
   }
 });
 
-ipcMain.handle("show-chart", (_e, scores, name, overall) => {
+ipcMain.handle("show-chart", (_e, scores, name, overall, meta) => {
   const chartWin = new BrowserWindow({
     width: 700,
     height: 500,
@@ -348,11 +382,11 @@ ipcMain.handle("show-chart", (_e, scores, name, overall) => {
   });
   chartWin.loadFile("chart.html");
   chartWin.webContents.once("did-finish-load", () => {
-    chartWin.webContents.send("chart-data", { scores, name, overall });
+    chartWin.webContents.send("chart-data", { scores, name, overall, meta });
   });
 });
 
-ipcMain.handle("show-radar", (_e, scores, name, overall, questions) => {
+ipcMain.handle("show-radar", (_e, scores, name, overall, questions, meta) => {
   const radarWin = new BrowserWindow({
     width: 650,
     height: 700,
@@ -361,12 +395,23 @@ ipcMain.handle("show-radar", (_e, scores, name, overall, questions) => {
   });
   radarWin.loadFile("radar.html");
   radarWin.webContents.once("did-finish-load", () => {
-    radarWin.webContents.send("radar-data", { scores, name, overall, questions });
+    radarWin.webContents.send("radar-data", { scores, name, overall, questions, meta });
   });
 });
 
-ipcMain.handle("save-chart-dialog", (event) => {
+ipcMain.handle("pick-pack-file", (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
+  const result = dialog.showOpenDialogSync(win, {
+    title: "Import questionnaire file",
+    filters: [{ name: "Questionnaire JSON", extensions: ["json"] }],
+    properties: ["openFile"],
+  });
+  return result && result[0] ? result[0] : null;
+});
+
+ipcMain.handle("save-chart-dialog", async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!(await confirmExport(win, "this chart image"))) return null;
   const filePath = dialog.showSaveDialogSync(win, {
     filters: [
       { name: "SVG Image", extensions: ["svg"] },

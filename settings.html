@@ -33,6 +33,10 @@
     }
     input:focus, select:focus { border-color: #0a84ff; }
 
+    .check { display: flex; align-items: flex-start; gap: 8px; color: #e0e0e0; margin-bottom: 10px; }
+    .check input { width: auto; margin: 3px 0 0; }
+    .check small { display: block; color: #888; }
+
     .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: auto; }
 
     button {
@@ -56,6 +60,9 @@
     <option value="large">Large</option>
   </select>
 
+  <label class="check"><input type="checkbox" id="no-save"><span>No-save mode<small>Never write questionnaires to disk. Save and Save As are disabled.</small></span></label>
+  <label class="check"><input type="checkbox" id="warn-export"><span>Warn before saving files and images<small>Saved files are unencrypted and may contain a name and answers.</small></span></label>
+
   <div class="row">
     <button id="cancel-btn">Cancel</button>
     <button id="save-btn">Save</button>
@@ -69,10 +76,14 @@
     ipcRenderer.invoke("settings-get-data").then(({ settings }) => {
       current = settings;
       document.getElementById("font-size").value = settings.fontSize || "small";
+      document.getElementById("no-save").checked = !!settings.noSave;
+      document.getElementById("warn-export").checked = !settings.hideExportWarning;
     });
 
     document.getElementById("save-btn").addEventListener("click", () => {
       current.fontSize = document.getElementById("font-size").value;
+      current.noSave = document.getElementById("no-save").checked;
+      current.hideExportWarning = !document.getElementById("warn-export").checked;
       ipcRenderer.invoke("settings-save", current);
     });
 
