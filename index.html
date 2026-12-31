@@ -3,17 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <title>ASDQ Chart</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="disclaimer" id="disclaimer" role="note">
+    <strong>Screening aid, not a diagnosis.</strong> Results from these questionnaires cannot diagnose or rule out autism or any other condition. Please talk to a qualified clinician about your results or concerns.
+    <span id="nosave-note" hidden> No-save mode is on: nothing you enter is written to disk.</span>
+  </div>
   <div class="header">
+    <label>Questionnaire: <select id="questionnaire"><option value="asdq">ASDQ</option></select></label>
+    <button id="import-btn" title="Load your own items file or questionnaire definition (JSON)">Import file…</button>
+    <button id="remove-btn" hidden title="Remove the imported file for this questionnaire">Remove import</button>
     <label>Name: <input type="text" id="name"></label>
     <label>Date: <input type="date" id="date"></label>
     <button id="chart-btn">Bar Graph</button>
     <button id="radar-btn">Radar Chart</button>
   </div>
 
-  <div class="form-container">
+  <div class="form-container" id="asdq-form">
     <h2>Social Communication and Interaction</h2>
     <p class="scoring-note">Very Often (1), Often (2), Sometimes (3), Rarely (4), Never (5)</p>
 
@@ -100,17 +108,28 @@
     </div>
   </div>
 
+  <div class="form-container" id="clinical-form" hidden>
+    <h2 id="clinical-title"></h2>
+    <p class="scoring-note" id="clinical-note"></p>
+    <div id="clinical-items"></div>
+  </div>
+
   <script>
     const { ipcRenderer } = require("electron");
     const { load } = require("./settings");
+    const { BUILTIN, chartPayload } = require("./questionnaires");
+    const packStore = require("./pack-store");
 
     const FONT_SCALE = { small: "100%", medium: "150%", large: "200%" };
 
     function applyFontSize() {
       const { fontSize } = load();
-      document.querySelector(".form-container").style.fontSize = FONT_SCALE[fontSize] || "100%";
+      document.querySelectorAll(".form-container").forEach((el) => { el.style.fontSize = FONT_SCALE[fontSize] || "100%"; });
+      noSave = !!load().noSave;
+      document.getElementById("nosave-note").hidden = !noSave;
     }
 
+    let noSave = false;
     applyFontSize();
     ipcRenderer.on("settings-updated", applyFontSize);
 
@@ -135,10 +154,15 @@
 
     function getFormData() {
       const answers = [];
-      document.querySelectorAll(".questions select").forEach((sel) => {
-        answers.push(parseInt(sel.value, 10));
-      });
+      if (current === "asdq") {
+        document.querySelectorAll("#asdq-form .questions select").forEach((sel) => {
+          answers.push(parseInt(sel.value, 10));
+        });
+      } else {
+        answers.push(...clinicalAnswers());
+      }
       return {
+        questionnaire: current,
         name: document.getElementById("name").value,
         date: document.getElementById("date").value,
         answers,
@@ -146,25 +170,29 @@
     }
 
     function setFormData(data) {
+      const q = data.questionnaire && defs[data.questionnaire] ? data.questionnaire : "asdq";
+      switchTo(q);
       document.getElementById("name").value = data.name || "";
       document.getElementById("date").value = data.date || "";
-      const selects = document.querySelectorAll(".questions select");
+      const selects = q === "asdq"
+        ? [...document.querySelectorAll("#asdq-form .questions select")]
+        : Array.from({ length: defs[q].itemCount }, (_, i) => document.querySelector(`#clinical-items select[data-item="${i + 1}"]`));
       (data.answers || []).forEach((val, i) => {
-        if (selects[i]) selects[i].value = String(val);
+        if (selects[i] && Number.isInteger(val) && val >= 0) selects[i].value = String(val);
       });
     }
 
     function clearForm() {
       document.getElementById("name").value = "";
       document.getElementById("date").value = "";
-      document.querySelectorAll(".questions select").forEach((sel) => {
-        sel.value = "";
+      document.querySelectorAll("#asdq-form .questions select, #clinical-items select").forEach((sel) => {
+        sel.value = "0";
       });
     }
 
     function computeScores() {
       const scores = {};
-      document.querySelectorAll(".questions").forEach((section) => {
+      document.querySelectorAll("#asdq-form .questions").forEach((section) => {
         const domain = section.dataset.domain;
         const selects = section.querySelectorAll("select");
         let sum = 0, count = 0;
@@ -176,6 +204,113 @@
       });
       return scores;
     }
+
+
+    // ---- Clinical questionnaires family ----
+    let defs = {};
+    let current = "asdq";
+
+    function loadDefs() {
+      defs = { ...BUILTIN };
+      try { for (const d of packStore.listPacks()) defs[d.id] = d; } catch (e) { console.error(e); }
+      const sel = document.getElementById("questionnaire");
+      sel.innerHTML = "";
+      const add = (v, label) => { const o = document.createElement("option"); o.value = v; o.textContent = label; sel.appendChild(o); };
+      add("asdq", "ASDQ");
+      for (const d of Object.values(defs)) add(d.id, d.shortName + (d.imported ? " (imported)" : ""));
+      sel.value = defs[current] || current === "asdq" ? current : "asdq";
+    }
+
+    function renderClinical(def) {
+      document.getElementById("clinical-title").textContent = def.name;
+      document.getElementById("clinical-note").textContent = def.citation;
+      const wrap = document.getElementById("clinical-items");
+      wrap.innerHTML = "";
+      const note = document.createElement("p");
+      note.className = "licence-note";
+      note.textContent = def.items ? "Items supplied from your imported file." : def.licenseNote + " Items are shown as numbers; choose the answer you gave to each numbered item.";
+      wrap.appendChild(note);
+      def.domains.forEach((d) => {
+        const h = document.createElement("h3");
+        h.className = "domain-header";
+        h.style.borderLeftColor = d.color;
+        h.style.color = d.color;
+        h.textContent = d.name;
+        wrap.appendChild(h);
+        d.items.forEach((n) => {
+          const row = document.createElement("div");
+          row.className = "question";
+          row.dataset.item = n;
+          const num = document.createElement("span");
+          num.className = "qnum";
+          num.textContent = n + ".";
+          const text = document.createElement("span");
+          text.className = "qtext";
+          text.textContent = def.items ? def.items[n - 1] : "Item " + n;
+          const sel = document.createElement("select");
+          sel.dataset.item = n;
+          const blank = document.createElement("option");
+          blank.value = "0"; blank.textContent = "—";
+          sel.appendChild(blank);
+          def.options.forEach((o, i) => {
+            const opt = document.createElement("option");
+            opt.value = String(i + 1); opt.textContent = o.label;
+            sel.appendChild(opt);
+          });
+          row.append(num, text, sel);
+          wrap.appendChild(row);
+        });
+      });
+      // Domains list items by number but may not be in order; rows are in domain order, so
+      // getFormData must return answers by item number.
+    }
+
+    function clinicalAnswers() {
+      const answers = [];
+      document.querySelectorAll("#clinical-items select").forEach((sel) => {
+        answers[parseInt(sel.dataset.item, 10) - 1] = parseInt(sel.value, 10);
+      });
+      return answers;
+    }
+
+    function switchTo(id) {
+      if (id !== "asdq" && !defs[id]) id = "asdq";
+      current = id;
+      document.getElementById("questionnaire").value = id;
+      document.getElementById("asdq-form").hidden = id !== "asdq";
+      document.getElementById("clinical-form").hidden = id === "asdq";
+      document.getElementById("remove-btn").hidden = id === "asdq" || !defs[id].imported;
+      if (id !== "asdq") renderClinical(defs[id]);
+      document.title = id === "asdq" ? "ASDQ Chart" : "ASDQ Chart — " + defs[id].shortName;
+    }
+
+    document.getElementById("questionnaire").addEventListener("change", (e) => {
+      switchTo(e.target.value);
+      markClean();
+    });
+
+    document.getElementById("import-btn").addEventListener("click", async () => {
+      const file = await ipcRenderer.invoke("pick-pack-file");
+      if (!file) return;
+      try {
+        const def = packStore.importPackFile(file);
+        loadDefs();
+        switchTo(def.id);
+        markClean();
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+
+    document.getElementById("remove-btn").addEventListener("click", () => {
+      packStore.removePack(current);
+      const id = current;
+      loadDefs();
+      switchTo(defs[id] ? id : "asdq");
+      markClean();
+    });
+
+    loadDefs();
 
     ipcMain_handlers: {
       ipcRenderer.on("get-form-data", () => {
@@ -194,8 +329,13 @@
     }
 
     document.getElementById("chart-btn").addEventListener("click", () => {
+      if (current !== "asdq") {
+        const p = chartPayload(defs[current], clinicalAnswers());
+        ipcRenderer.invoke("show-chart", p.scores, document.getElementById("name").value, p.overall, p.meta);
+        return;
+      }
       const scores = computeScores();
-      const allSelects = document.querySelectorAll(".questions select");
+      const allSelects = document.querySelectorAll("#asdq-form .questions select");
       let sum = 0, count = 0;
       allSelects.forEach((sel) => {
         const val = parseInt(sel.value, 10);
@@ -206,11 +346,16 @@
     });
 
     document.getElementById("radar-btn").addEventListener("click", () => {
+      if (current !== "asdq") {
+        const p = chartPayload(defs[current], clinicalAnswers());
+        ipcRenderer.invoke("show-radar", p.scores, document.getElementById("name").value, p.overall, p.questions, p.meta);
+        return;
+      }
       const scores = computeScores();
-      const allSelects = document.querySelectorAll(".questions select");
+      const allSelects = document.querySelectorAll("#asdq-form .questions select");
       let sum = 0, count = 0;
       const questions = [];
-      document.querySelectorAll(".questions").forEach((section) => {
+      document.querySelectorAll("#asdq-form .questions").forEach((section) => {
         const domain = section.dataset.domain;
         section.querySelectorAll("select").forEach((sel) => {
           const val = parseInt(sel.value, 10);

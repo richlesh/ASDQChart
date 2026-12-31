@@ -54,7 +54,7 @@ body {
   cursor: pointer;
 }
 
-.header button:first-of-type { margin-left: auto; }
+#chart-btn { margin-left: auto; }
 
 .header button:hover { background: #0070d8; }
 
@@ -131,3 +131,25 @@ h2:first-child { margin-top: 0; }
   color: #e0e0e0;
   font-size: 0.9em;
 }
+
+.disclaimer {
+  padding: 6px 20px;
+  background: #4a3a10;
+  border-bottom: 1px solid #7a6320;
+  color: #ffe9a8;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.header select {
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #555;
+  background: #333;
+  color: #e0e0e0;
+  font-size: 14px;
+}
+
+[hidden] { display: none !important; }
+
+.licence-note { font-size: 0.8em; color: #c9a227; margin-bottom: 12px; }
