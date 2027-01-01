@@ -68,14 +68,28 @@ jobs:
           APPLE_API_KEY="$KEY_FILE" ./node_modules/.bin/electron-builder --mac --${{ matrix.arch }} --publish never
 
       - name: Create release if it does not exist
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.tag }}
         run: |
-          # The matrix jobs run in parallel, so re-check if create loses a race.
-          gh release view "$TAG" >/dev/null 2>&1 \
-            || gh release create "$TAG" --title "$TAG" --generate-notes --target "$GITHUB_SHA" \
-            || gh release view "$TAG" >/dev/null
+          # Several jobs and workflows (Linux, macOS, Windows, and each matrix leg) reach this
+          # step at once. Creating a release for a missing tag is not atomic and can make
+          # duplicate releases, so create the tag ref first: the API lets exactly one caller
+          # create it (the rest get 422), and only that caller creates the release.
+          release_exists() { gh release view "$TAG" >/dev/null 2>&1; }
+          release_exists && exit 0
+          if gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+            exit 0
+          fi
+          # Another run owns creation (or the tag already existed): wait for its release.
+          for _ in $(seq 1 36); do
+            release_exists && exit 0
+            sleep 5
+          done
+          # The tag exists but no release appeared: create it.
+          gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag || release_exists
 
       - name: Upload DMG to release
         env:
