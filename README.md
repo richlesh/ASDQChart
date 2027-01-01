@@ -15,7 +15,8 @@ An Autism Spectrum Dimensions Questionnaire (ASDQ) chart generator for Linux, ma
 - Bar chart and radar chart options.
 - Export to PDF or PNG.
 - Supports all 39 ASDQ questions.
-- AQ-50, RAADS-14 and user-defined questionnaires (e.g. RAADS-R) with the same charts.
+- AQ-50, RAADS-14 and user-defined questionnaires (e.g. RAADS-R) with the same charts. AQ-50 and RAADS-14 include their question text, with copyright and citation shown at the top of each form.
+- Save never overwrites an earlier survey: if the questionnaire type or the name changes, Save acts as Save As.
 - Privacy options: no-save mode, export warnings, local-only data.
 - Settings window (save/load to `~/.config/glowingcat/asdq-chart-settings.json`, owner-only; an older `~/.asdq-chart-settings.json` is moved there automatically)
 - License key validation (HMAC-SHA256 based)
@@ -45,7 +46,7 @@ Besides the ASDQ form, the **Questionnaire** selector in the main window offers:
 
 The same bar graph and radar chart are used; scores are shown as points out of the maximum.
 
-**Item text and licensing.** The app contains scoring keys only, no item text. The AQ is published by the Autism Research Centre (Cambridge) for non-commercial research and clinical use with acknowledgement, and must not be modified without permission. The RAADS-R and RAADS-14 item text has no verified open licence. So by default items appear as "Item 1, 2, ...": answer from your own copy of the form. You can also click **Import file…** and choose a JSON file you are entitled to use:
+**Item text and attribution.** The AQ-50 and RAADS-14 questions are included in `items/` (`aq50.txt` and `raads14.txt`, one item per line) and are unmodified. Each questionnaire shows its copyright and citation at the top of the form: the AQ is copyright the Autism Research Centre, University of Cambridge (Baron-Cohen et al. 2001); the RAADS-14 is from Eriksson, Andersen and Bejerot (Mol Autism 2013;4:49), abridged from the RAADS-R (Ritvo et al. 2011); the ASDQ is from Frazier et al. (Dev Med Child Neurol 2023). The RAADS-R item text is not included. Use of the AQ text is subject to the Autism Research Centre's terms. Click **Import file…** to supply your own text for the selected AQ-50 or RAADS-14 as a `.txt` file with one item per line, or as a JSON file:
 
 ```json
 { "questionnaire": "aq50", "items": ["...50 strings..."] }
@@ -123,7 +124,9 @@ ASDQ Chart/
 ├── radar.html           # Radar chart window
 ├── settings.html        # Settings window
 ├── questionnaires.js    # Questionnaire keys, scoring, import validation
-├── pack-store.js        # Local store for imported questionnaire files
+├── pack-store.js        # Local store for imported questionnaire files (JSON or .txt)
+├── bundled-items.js     # Loads the bundled item text from items/
+├── items/               # aq50.txt, raads14.txt (one item per line)
 ├── test/                # node --test unit tests (npm test)
 ├── settings.js          # Settings module (load/save)
 ├── config-paths.js      # ~/.config/glowingcat paths, legacy-file move, owner-only writes

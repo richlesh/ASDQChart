@@ -67,6 +67,8 @@ The main window is the questionnaire form. It opens at 1000 x 700 pixels and can
 
 | Control | What it does |
 |---------|--------------|
+| **Questionnaire** | Pop-up to switch between ASDQ, AQ-50 and RAADS-14 (see [Other Questionnaires](#other-questionnaires-aq-raads)). |
+| **Import file…** / **Remove import** | Supply your own item text or a custom questionnaire (see [Other Questionnaires](#other-questionnaires-aq-raads)). **Remove import** appears only for an imported questionnaire. |
 | **Name** | Text field for the name of the person the questionnaire describes. The name is shown in the chart titles and saved in the file. |
 | **Date** | Date picker. Use it for the date the questionnaire was completed. It is saved in the file. |
 | **Bar Graph** | Opens the bar graph in a new window (see [The Bar Graph](#the-bar-graph)). |
@@ -300,7 +302,7 @@ A questionnaire is saved as a plain-text JSON file with the extension `.asdq`. T
 | `date` | The Date field as `YYYY-MM-DD` (an empty string if no date). |
 | `answers` | A list of 39 numbers, in question order: 0 for unanswered, otherwise the numeric value of the choice (see the table in [How Scores Are Calculated](#how-scores-are-calculated)). |
 
-To save, choose **File > Save**. The first time you save a new questionnaire you pick a name and location. The window title then changes to "ASDQ Chart — *file name*". Later **Save** commands overwrite the same file. **Save As…** writes a copy under a new name, and the window then belongs to the new file.
+To save, choose **File > Save**. The first time you save a new questionnaire you pick a name and location. The window title then changes to "ASDQ Chart — *file name*". Later **Save** commands overwrite the same file, as long as the questionnaire type and the name are unchanged. If you switch questionnaire or change the name, **Save** works as **Save As…** so that an earlier survey is not overwritten. **Save As…** writes a copy under a new name, and the window then belongs to the new file.
 
 To open, choose **File > Open…**, select an `.asdq` file, and it opens in a new window with the name, date, and answers filled in. Opening a file never changes the window that was in front.
 
@@ -342,7 +344,13 @@ ASDQ Chart has no AI assistant and makes no network requests while you work with
 
 Use the **Questionnaire** pop-up in the header bar to switch between ASDQ, **AQ-50** (Autism-Spectrum Quotient, scored 0-50, cut-off 32) and **RAADS-14** (scored 0-42, cut-off 14). The bar graph and radar chart work as for the ASDQ, with scores shown as points out of the maximum. The chart subtitle shows the total and the cut-off. A cut-off is a research convention, not a verdict.
 
-The app does not include the questions of these instruments, because they are copyrighted or their licence is unclear. Items appear as "Item 1", "Item 2" and so on. Answer from your own copy of the form (the Autism Research Centre offers the AQ for free download). Alternatively click **Import file…** and pick a JSON file containing your own item text, or a full definition for another questionnaire such as the 80-item RAADS-R. The file format is described in the README. **Remove import** deletes the stored copy.
+The questions of the AQ-50 and RAADS-14 are included. Each questionnaire shows its copyright and citation in a small note above the form:
+
+- **ASDQ:** Frazier TW, Dimitropoulos A, Abbeduto L, Armstrong-Brine M, Kralovic S, Shih A, Hardan AY, Youngstrom EA, Uljarević M. *The Autism Symptom Dimensions Questionnaire: development and psychometric evaluation of a new, open-source measure of autism symptomatology.* Dev Med Child Neurol 2023.
+- **AQ-50:** Copyright © Autism Research Centre, University of Cambridge. Baron-Cohen S, Wheelwright S, Skinner R, Martin J, Clubley E. J Autism Dev Disord 2001;31:5-17. Use of the AQ text is subject to the Autism Research Centre's terms.
+- **RAADS-14 Screen:** Eriksson JM, Andersen LM, Bejerot S. Mol Autism 2013;4:49 (open access). Abridged from the RAADS-R: Ritvo RA, et al. J Autism Dev Disord 2011;41:1076-1089.
+
+The 80-item RAADS-R is not included. To add it, or to use your own wording, click **Import file…**. Choose a `.txt` file with one item per line (it applies to the AQ-50 or RAADS-14 currently selected, and must have exactly 50 or 14 lines), or a JSON file with item text or a full questionnaire definition. The JSON format is described in the README. **Remove import** deletes the stored copy.
 
 Saved `.asdq` files for these questionnaires also record which questionnaire they belong to (`questionnaire`), and `answers` holds the number of the chosen option (1 = first option, 0 = unanswered). Older files open as ASDQ.
 
