@@ -1,11 +1,9 @@
 // Clinical questionnaire definitions and scoring. Pure module: no electron, no fs.
 //
-// LICENSING: this file holds scoring keys only, never item text.
-//  - AQ-50: Autism Research Centre forbids adapting/modifying the items without
-//    permission, so no text (or paraphrase) is bundled.
-//  - RAADS-R / RAADS-14: no verified open licence for item text, so none is bundled.
-// Users key answers from their own copy of a form, or import their own items file
-// (see validatePack). See README "Clinical questionnaires".
+// LICENSING: this file holds scoring keys only, never item text. Item text ships separately in
+// items/<id>.txt (loaded by bundled-items.js). The AQ-50 is copyrighted by the Autism Research
+// Centre, which asks that it not be modified; its use here depends on their permission.
+// Users can still import their own items file (see validatePack).
 //
 // Answers are 1-based option indexes; 0 means unanswered.
 
@@ -47,6 +45,7 @@ const BUILTIN = {
     name: "AQ-50 (Autism-Spectrum Quotient)",
     shortName: "AQ-50",
     citation: "Baron-Cohen S, et al. J Autism Dev Disord 2001;31:5-17. Form: Autism Research Centre, Cambridge.",
+    attribution: "AQ-50 (Autism-Spectrum Quotient). Copyright \u00a9 Autism Research Centre, University of Cambridge. Baron-Cohen S, Wheelwright S, Skinner R, Martin J, Clubley E. The Autism-Spectrum Quotient (AQ): evidence from Asperger syndrome/high-functioning autism, males and females, scientists and mathematicians. J Autism Dev Disord 2001;31:5-17.",
     licenseNote: "Items are copyrighted by the Autism Research Centre and may not be modified. Enter answers from your own copy of the form, or import your own items file.",
     itemCount: 50,
     options: AQ_OPTIONS,
@@ -59,6 +58,7 @@ const BUILTIN = {
     name: "RAADS-14 Screen",
     shortName: "RAADS-14",
     citation: "Eriksson JM, Andersen LM, Bejerot S. Mol Autism 2013;4:49. Abridged from Ritvo et al. 2011 (RAADS-R).",
+    attribution: "RAADS-14 Screen. Eriksson JM, Andersen LM, Bejerot S. RAADS-14 Screen: validity of a screening tool for autism spectrum disorder in an adult psychiatric population. Mol Autism 2013;4:49 (open access, \u00a9 the authors). Abridged from the RAADS-R: Ritvo RA, et al. J Autism Dev Disord 2011;41:1076-1089.",
     licenseNote: "Item text is not bundled (licence not verified). Enter answers from your own copy, or import your own items file.",
     itemCount: 14,
     options: RAADS_OPTIONS,

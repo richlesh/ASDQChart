@@ -28,6 +28,7 @@
       "*.png",
       "*.icns",
       "*.ico",
+      "items/*.txt",
       "node_modules/**"
     ],
     "fileAssociations": [

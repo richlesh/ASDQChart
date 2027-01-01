@@ -104,11 +104,17 @@ function createWindow() {
       message: "Do you want to save changes before closing?",
     });
     if (response === 0) {
-      const filePath = windowFilePaths.get(win.id);
+      let filePath = windowFilePaths.get(win.id);
       if (filePath) {
         const data = await win.webContents.executeJavaScript("getFormData()");
-        fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
-      } else {
+        if (identityKey(data) === windowFileKeys.get(win.id)) {
+          fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
+          filePath = true;
+        } else {
+          filePath = null;
+        }
+      }
+      if (!filePath) {
         const chosen = dialog.showSaveDialogSync(win, {
           filters: [{ name: "ASDQ Files", extensions: ["asdq"] }],
         });
@@ -166,6 +172,12 @@ function showAbout() {
 
 // Track file path per window
 const windowFilePaths = new Map();
+// A saved file belongs to one questionnaire type and one name. If either changes, Save
+// must not overwrite the earlier survey, so it behaves as Save As.
+const windowFileKeys = new Map();
+function identityKey(data) {
+  return `${(data && data.questionnaire) || "asdq"}|${String((data && data.name) || "").trim()}`;
+}
 
 function getFocusedFormWindow() {
   return BrowserWindow.getFocusedWindow() || mainWin;
@@ -184,20 +196,21 @@ function fileOpen() {
   newWin.webContents.once("did-finish-load", () => {
     newWin.webContents.send("set-form-data", data);
     windowFilePaths.set(newWin.id, filePath);
+    windowFileKeys.set(newWin.id, identityKey(data));
     newWin.setTitle(`ASDQ Chart — ${path.basename(filePath)}`);
   });
 }
 
-function fileSave() {
+async function fileSave() {
   const win = getFocusedFormWindow();
   if (!win) return;
   if (isNoSave()) return noSaveNotice(win);
   const filePath = windowFilePaths.get(win.id);
   if (filePath) {
-    saveToFile(win, filePath);
-  } else {
-    fileSaveAs();
+    const data = await win.webContents.executeJavaScript("getFormData()");
+    if (identityKey(data) === windowFileKeys.get(win.id)) return saveToFile(win, filePath);
   }
+  fileSaveAs();
 }
 
 async function fileSaveAs() {
@@ -217,6 +230,7 @@ function saveToFile(win, filePath) {
   ipcMain.once("form-data-response", (_e, data) => {
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
     windowFilePaths.set(win.id, filePath);
+    windowFileKeys.set(win.id, identityKey(data));
     win.setTitle(`ASDQ Chart — ${path.basename(filePath)}`);
     win.webContents.send("mark-clean");
   });
@@ -403,7 +417,7 @@ ipcMain.handle("pick-pack-file", (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   const result = dialog.showOpenDialogSync(win, {
     title: "Import questionnaire file",
-    filters: [{ name: "Questionnaire JSON", extensions: ["json"] }],
+    filters: [{ name: "Questionnaire file (JSON or text)", extensions: ["json", "txt"] }],
     properties: ["openFile"],
   });
   return result && result[0] ? result[0] : null;

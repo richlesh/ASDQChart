@@ -13,13 +13,15 @@
   </div>
   <div class="header">
     <label>Questionnaire: <select id="questionnaire"><option value="asdq">ASDQ</option></select></label>
-    <button id="import-btn" title="Load your own items file or questionnaire definition (JSON)">Import file…</button>
+    <button id="import-btn" title="Load your own items file or questionnaire definition (JSON, or a .txt file with one item per line for the selected questionnaire)">Import file…</button>
     <button id="remove-btn" hidden title="Remove the imported file for this questionnaire">Remove import</button>
     <label>Name: <input type="text" id="name"></label>
     <label>Date: <input type="date" id="date"></label>
     <button id="chart-btn">Bar Graph</button>
     <button id="radar-btn">Radar Chart</button>
   </div>
+
+  <p class="attribution" id="attribution"></p>
 
   <div class="form-container" id="asdq-form">
     <h2>Social Communication and Interaction</h2>
@@ -119,6 +121,7 @@
     const { load } = require("./settings");
     const { BUILTIN, chartPayload } = require("./questionnaires");
     const packStore = require("./pack-store");
+    const { withBundledItems } = require("./bundled-items");
 
     const FONT_SCALE = { small: "100%", medium: "150%", large: "200%" };
 
@@ -211,7 +214,7 @@
     let current = "asdq";
 
     function loadDefs() {
-      defs = { ...BUILTIN };
+      defs = withBundledItems();
       try { for (const d of packStore.listPacks()) defs[d.id] = d; } catch (e) { console.error(e); }
       const sel = document.getElementById("questionnaire");
       sel.innerHTML = "";
@@ -228,7 +231,7 @@
       wrap.innerHTML = "";
       const note = document.createElement("p");
       note.className = "licence-note";
-      note.textContent = def.items ? "Items supplied from your imported file." : def.licenseNote + " Items are shown as numbers; choose the answer you gave to each numbered item.";
+      note.textContent = def.bundled ? "" : def.items ? "Items supplied from your imported file." : def.licenseNote + " Items are shown as numbers; choose the answer you gave to each numbered item.";
       wrap.appendChild(note);
       def.domains.forEach((d) => {
         const h = document.createElement("h3");
@@ -273,9 +276,14 @@
       return answers;
     }
 
+    const ASDQ_ATTRIBUTION = "ASDQ (Autism Symptom Dimensions Questionnaire). Frazier TW, Dimitropoulos A, Abbeduto L, Armstrong-Brine M, Kralovic S, Shih A, Hardan AY, Youngstrom EA, Uljarevi\u0107 M. The Autism Symptom Dimensions Questionnaire: development and psychometric evaluation of a new, open-source measure of autism symptomatology. Dev Med Child Neurol 2023.";
+
     function switchTo(id) {
       if (id !== "asdq" && !defs[id]) id = "asdq";
       current = id;
+      const attr = document.getElementById("attribution");
+      attr.textContent = id === "asdq" ? ASDQ_ATTRIBUTION : (defs[id].attribution || "");
+      attr.hidden = !attr.textContent;
       document.getElementById("questionnaire").value = id;
       document.getElementById("asdq-form").hidden = id !== "asdq";
       document.getElementById("clinical-form").hidden = id === "asdq";
@@ -293,7 +301,7 @@
       const file = await ipcRenderer.invoke("pick-pack-file");
       if (!file) return;
       try {
-        const def = packStore.importPackFile(file);
+        const def = packStore.importPackFile(file, current);
         loadDefs();
         switchTo(def.id);
         markClean();
@@ -311,6 +319,7 @@
     });
 
     loadDefs();
+    switchTo("asdq");
 
     ipcMain_handlers: {
       ipcRenderer.on("get-form-data", () => {
